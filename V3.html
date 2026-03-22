@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Manajemen Stok Voucher</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        h2 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 20px;
+            margin-top: 30px;
+        }
+        
+        /* Dashboard Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .stat-card {
+            padding: 15px;
+            border-radius: 8px;
+            color: white;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .bg-blue { background-color: #3498db; }
+        .bg-green { background-color: #2ecc71; }
+        .bg-orange { background-color: #f39c12; }
+        .bg-purple { background-color: #9b59b6; }
+        .bg-dark { background-color: #34495e; }
+        
+        .stat-card h3 { margin: 0; font-size: 14px; font-weight: normal; opacity: 0.9;}
+        .stat-card p { margin: 10px 0 0; font-size: 22px; font-weight: bold; }
+        
+        /* Form */
+        .form-container {
+            background: #ecf0f1;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+        .form-container input, .form-container select {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            width: 100%;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        .btn-submit {
+            grid-column: 1 / -1;
+            padding: 12px;
+            background-color: #2980b9;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        .btn-submit:hover { background-color: #2471a3; }
+        
+        /* Table */
+        .table-responsive {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        th { background-color: #f8f9fa; color: #2c3e50; white-space: nowrap; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        
+        .status-tersedia { color: #2ecc71; font-weight: bold; }
+        .status-terjual { color: #e74c3c; font-weight: bold; }
+        
+        /* Buttons */
+        .btn-action {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            color: white;
+            font-size: 12px;
+            margin-right: 5px;
+            margin-bottom: 3px;
+        }
+        .btn-sell { background-color: #f39c12; }
+        .btn-sell:hover { background-color: #d68910; }
+        .btn-delete { background-color: #e74c3c; }
+        .btn-delete:hover { background-color: #c0392b; }
+        
+        /* Action Bar Bawah */
+        .action-bar {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .btn-export, .btn-reset {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        .btn-export { background-color: #27ae60; color: white; }
+        .btn-export:hover { background-color: #2ecc71; }
+        
+        .btn-reset { background-color: #95a5a6; color: white; }
+        .btn-reset:hover { background-color: #7f8c8d; }
+
+        /* Media Queries untuk Responsivitas Mobile */
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            .container { padding: 15px; }
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+            .form-container { grid-template-columns: 1fr; }
+            .action-bar { flex-direction: column; }
+            .btn-export, .btn-reset { width: 100%; text-align: center; }
+        }
+        @media (max-width: 480px) {
+            .stats-grid { grid-template-columns: 1fr; }
+            h1 { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Sistem Stok & Penjualan Voucher</h1>
+
+    <div class="stats-grid">
+        <div class="stat-card bg-green">
+            <h3>Stok Tersedia</h3>
+            <p id="stokTersedia">0</p>
+        </div>
+        <div class="stat-card bg-blue">
+            <h3>Voucher Masuk Hari Ini</h3>
+            <p id="masukHariIni">0</p>
+        </div>
+        <div class="stat-card bg-orange">
+            <h3>Terjual Hari Ini</h3>
+            <p id="terjualHariIni">0</p>
+        </div>
+        <div class="stat-card bg-purple">
+            <h3>Pendapatan Hari Ini</h3>
+            <p id="pendapatanHariIni">Rp 0</p>
+        </div>
+        <div class="stat-card bg-dark">
+            <h3>Total Seluruh Penjualan</h3>
+            <p id="totalPenjualan">Rp 0</p>
+        </div>
+    </div>
+
+    <form class="form-container" id="voucherForm">
+        <input type="text" id="kode" placeholder="Kode / SN Voucher" required>
+        <input type="text" id="namaProduk" placeholder="Nama Produk (Mis: Tsel 10GB)" required>
+        <select id="provider" required>
+            <option value="" disabled selected>Pilih Provider</option>
+            <option value="Telkomsel">Telkomsel</option>
+            <option value="Indosat">Indosat</option>
+            <option value="XL/Axis">XL / Axis</option>
+            <option value="Tri">Tri</option>
+            <option value="Smartfren">Smartfren</option>
+        </select>
+        <input type="text" id="kuota" placeholder="Kuota (Mis: 10 GB)" required>
+        <input type="number" id="harga" placeholder="Harga Jual (Rp)" required>
+        <button type="submit" class="btn-submit">Tambah Stok Voucher</button>
+    </form>
+
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>Tanggal Masuk</th>
+                    <th>Kode/SN</th>
+                    <th>Nama Produk</th>
+                    <th>Provider</th>
+                    <th>Harga</th>
+                    <th>Status</th>
+                    <th>Tanggal Terjual</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+            </tbody>
+        </table>
+    </div>
+
+    <hr style="border: 1px solid #ddd; margin: 30px 0;">
+    <h2>📊 Laporan Rekap Harian</h2>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Tanggal</th>
+                    <th>Voucher Masuk (Stok Baru)</th>
+                    <th>Voucher Terjual</th>
+                    <th>Total Pendapatan</th>
+                </tr>
+            </thead>
+            <tbody id="laporanBody">
+            </tbody>
+        </table>
+    </div>
+    
+    <div class="action-bar">
+        <button class="btn-export" onclick="exportKeExcel()">📥 Export Laporan ke Excel</button>
+        <button class="btn-reset" onclick="resetSemuaData()">🗑️ Hapus Semua Data (Reset)</button>
+    </div>
+</div>
+
+<script>
+    // Ambil data dari local storage
+    let vouchers = JSON.parse(localStorage.getItem('voucherDataV2')) || [];
+
+    // Format Rupiah
+    function formatRupiah(angka) {
+        return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka);
+    }
+
+    // Mendapatkan tanggal hari ini format YYYY-MM-DD
+    function getTanggalHariIni() {
+        const date = new Date();
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    // Render tampilan
+    function renderApp() {
+        const tableBody = document.getElementById('tableBody');
+        tableBody.innerHTML = '';
+        
+        let stokTersedia = 0;
+        let masukHariIni = 0;
+        let terjualHariIni = 0;
+        let pendapatanHariIni = 0;
+        let totalPendapatanSeluruh = 0;
+        
+        const tanggalSekarang = getTanggalHariIni();
+
+        vouchers.forEach((v, index) => {
+            // Kalkulasi Statistik
+            if (v.status === 'Tersedia') {
+                stokTersedia++;
+                if (v.tanggalMasuk === tanggalSekarang) masukHariIni++;
+            } else if (v.status === 'Terjual') {
+                totalPendapatanSeluruh += Number(v.harga);
+                if (v.tanggalTerjual === tanggalSekarang) {
+                    terjualHariIni++;
+                    pendapatanHariIni += Number(v.harga);
+                }
+            }
+
+            // Tampilkan ke tabel
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${index + 1}</td>
+                <td>${v.tanggalMasuk}</td>
+                <td><strong>${v.kode}</strong></td>
+                <td>${v.namaProduk}</td>
+                <td>${v.provider}</td>
+                <td>${formatRupiah(v.harga)}</td>
+                <td class="${v.status === 'Tersedia' ? 'status-tersedia' : 'status-terjual'}">${v.status}</td>
+                <td>${v.tanggalTerjual ? v.tanggalTerjual : '-'}</td>
+                <td>
+                    ${v.status === 'Tersedia' ? `<button class="btn-action btn-sell" onclick="jualVoucher(${index})">LAKU</button>` : ''}
+                    <button class="btn-action btn-delete" onclick="hapusVoucher(${index})">Hapus</button>
+                </td>
+            `;
+            tableBody.appendChild(tr);
+        });
+
+        // Update Text di Dashboard
+        document.getElementById('stokTersedia').innerText = stokTersedia;
+        document.getElementById('masukHariIni').innerText = masukHariIni;
+        document.getElementById('terjualHariIni').innerText = terjualHariIni;
+        document.getElementById('pendapatanHariIni').innerText = formatRupiah(pendapatanHariIni);
+        document.getElementById('totalPenjualan').innerText = formatRupiah(totalPendapatanSeluruh);
+
+        // Render Laporan Harian
+        renderLaporanHarian();
+
+        // Simpan ke storage
+        localStorage.setItem('voucherDataV2', JSON.stringify(vouchers));
+    }
+
+    // Fungsi untuk merekap dan merender Laporan Harian
+    function renderLaporanHarian() {
+        const laporanBody = document.getElementById('laporanBody');
+        laporanBody.innerHTML = '';
+
+        // Objek untuk menyimpan rekap sementara berdasarkan tanggal
+        const rekapHarian = {};
+
+        // Loop semua data voucher untuk dihitung
+        vouchers.forEach(v => {
+            // 1. Catat Voucher Masuk
+            const tglMasuk = v.tanggalMasuk;
+            if (!rekapHarian[tglMasuk]) {
+                rekapHarian[tglMasuk] = { masuk: 0, terjual: 0, pendapatan: 0 };
+            }
+            rekapHarian[tglMasuk].masuk += 1;
+
+            // 2. Catat Voucher Terjual (Jika sudah terjual)
+            if (v.status === 'Terjual' && v.tanggalTerjual) {
+                const tglTerjual = v.tanggalTerjual;
+                if (!rekapHarian[tglTerjual]) {
+                    rekapHarian[tglTerjual] = { masuk: 0, terjual: 0, pendapatan: 0 };
+                }
+                rekapHarian[tglTerjual].terjual += 1;
+                rekapHarian[tglTerjual].pendapatan += Number(v.harga);
+            }
+        });
+
+        // Ubah objek menjadi array agar bisa diurutkan dari tanggal terbaru
+        const rekapArray = Object.keys(rekapHarian).map(tanggal => {
+            return {
+                tanggal: tanggal,
+                masuk: rekapHarian[tanggal].masuk,
+                terjual: rekapHarian[tanggal].terjual,
+                pendapatan: rekapHarian[tanggal].pendapatan
+            };
+        }).sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal)); // Urutkan Descending
+
+        // Render ke dalam tabel laporan
+        if (rekapArray.length === 0) {
+            laporanBody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Belum ada riwayat kegiatan.</td></tr>';
+            return;
+        }
+
+        rekapArray.forEach(data => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><strong>${data.tanggal}</strong></td>
+                <td><span style="color: #2980b9; font-weight: bold;">+${data.masuk}</span> pcs</td>
+                <td><span style="color: #e74c3c; font-weight: bold;">${data.terjual}</span> pcs</td>
+                <td><span style="color: #27ae60; font-weight: bold;">${formatRupiah(data.pendapatan)}</span></td>
+            `;
+            laporanBody.appendChild(tr);
+        });
+    }
+
+    // Tambah Data Baru
+    document.getElementById('voucherForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const newVoucher = {
+            kode: document.getElementById('kode').value,
+            namaProduk: document.getElementById('namaProduk').value,
+            provider: document.getElementById('provider').value,
+            kuota: document.getElementById('kuota').value,
+            harga: document.getElementById('harga').value,
+            status: 'Tersedia',
+            tanggalMasuk: getTanggalHariIni(),
+            tanggalTerjual: null
+        };
+
+        vouchers.push(newVoucher);
+        renderApp();
+        this.reset();
+        document.getElementById('kode').focus();
+    });
+
+    // Proses Jual
+    function jualVoucher(index) {
+        if(confirm(`Tandai ${vouchers[index].namaProduk} (${vouchers[index].kode}) laku terjual hari ini?`)) {
+            vouchers[index].status = 'Terjual';
+            vouchers[index].tanggalTerjual = getTanggalHariIni();
+            renderApp();
+        }
+    }
+
+    // Hapus 1 Item
+    function hapusVoucher(index) {
+        if(confirm(`Yakin ingin menghapus ${vouchers[index].namaProduk} dari database?`)) {
+            vouchers.splice(index, 1);
+            renderApp();
+        }
+    }
+
+    // Reset Semua Data
+    function resetSemuaData() {
+        if(confirm(`AWAS! Apakah Anda yakin ingin menghapus SEMUA DATA stok dan penjualan? Tindakan ini tidak bisa dibatalkan.`)) {
+            vouchers = [];
+            localStorage.removeItem('voucherDataV2');
+            renderApp();
+        }
+    }
+
+    // Fitur Export ke Excel
+    function exportKeExcel() {
+        if (vouchers.length === 0) {
+            alert("Tidak ada data untuk diekspor!");
+            return;
+        }
+
+        // 1. Buat Body Tabel HTML
+        let tableHTML = `
+            <table border="1" cellpadding="5" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th style="background-color: #f2f2f2;">No</th>
+                        <th style="background-color: #f2f2f2;">Tanggal Masuk</th>
+                        <th style="background-color: #f2f2f2;">Kode/SN</th>
+                        <th style="background-color: #f2f2f2;">Nama Produk</th>
+                        <th style="background-color: #f2f2f2;">Provider</th>
+                        <th style="background-color: #f2f2f2;">Kuota</th>
+                        <th style="background-color: #f2f2f2;">Harga Jual</th>
+                        <th style="background-color: #f2f2f2;">Status</th>
+                        <th style="background-color: #f2f2f2;">Tanggal Terjual</th>
+                    </tr>
+                </thead>
+                <tbody>
+        `;
+
+        vouchers.forEach((v, index) => {
+            tableHTML += `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${v.tanggalMasuk}</td>
+                    <td style="mso-number-format:'\\@';">${v.kode}</td> 
+                    <td>${v.namaProduk}</td>
+                    <td>${v.provider}</td>
+                    <td>${v.kuota}</td>
+                    <td>${v.harga}</td>
+                    <td>${v.status}</td>
+                    <td>${v.tanggalTerjual ? v.tanggalTerjual : '-'}</td>
+                </tr>
+            `;
+        });
+
+        tableHTML += `</tbody></table>`;
+
+        // 2. Bungkus dengan format HTML standar Excel agar tidak ada error corrupt
+        const excelFile = `
+            <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+            <head>
+                <meta charset="utf-8">
+                </head>
+            <body>
+                ${tableHTML}
+            </body>
+            </html>
+        `;
+
+        // 3. Tambahkan UTF-8 Byte Order Mark (\ufeff) agar karakter terbaca sempurna di Excel
+        const blob = new Blob(['\ufeff' + excelFile], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Laporan_Stok_Voucher_${getTanggalHariIni()}.xls`;
+        
+        document.body.appendChild(a);
+        a.click();
+        
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url); // Membersihkan memori
+    }
+
+    // Jalankan awal
+    renderApp();
+</script>
+
+</body>
+</html>
